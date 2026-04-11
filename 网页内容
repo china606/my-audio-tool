@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在线链接转音频</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+    body{background:#f5f7fa;padding:20px;display:flex;justify-content:center}
+    .box{max-width:650px;width:100%;background:white;padding:30px;border-radius:16px;box-shadow:0 4px 20px #0001}
+    h1{text-align:center;margin-bottom:24px}
+    input{width:100%;padding:14px 16px;border:1px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:16px}
+    button{width:100%;padding:14px;background:#007bff;color:white;border:none;border-radius:10px;font-size:16px;cursor:pointer}
+    button:disabled{background:#9ccaff}
+    .result{margin-top:24px;display:none}
+    .show{display:block}
+    .status{margin:10px 0;font-size:14px}
+    audio{width:100%;margin:10px 0}
+    .download{padding:10px 20px;background:#28a745;color:white;border-radius:8px;text-decoration:none;display:inline-block}
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h1>在线链接转音频</h1>
+  <input type="text" id="url" placeholder="请输入B站/小红书/快手/YouTube链接">
+  <button id="convert">开始转换音频</button>
+
+  <div class="result" id="result">
+    <div class="status" id="status"></div>
+    <audio id="player" controls>
+    <a id="download" class="download" download>下载音频</a>
+  </div>
+</div>
+
+<script>
+  const btn = document.getElementById('convert');
+  const url = document.getElementById('url');
+  const result = document.getElementById('result');
+  const status = document.getElementById('status');
+  const player = document.getElementById('player');
+  const download = document.getElementById('download');
+
+  btn.onclick = async () => {
+    const link = url.value.trim();
+    if (!link) return alert('请输入链接');
+
+    btn.disabled = true;
+    btn.textContent = '正在解析...';
+    result.classList.remove('show');
+
+    try {
+      const res = await fetch('/api/extract-audio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: link })
+      });
+
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      status.textContent = '转换成功';
+      player.src = data.audioUrl;
+      download.href = data.audioUrl;
+      result.classList.add('show');
+    } catch (e) {
+      status.textContent = '失败：' + e.message;
+      result.classList.add('show');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '开始转换音频';
+    }
+  };
+</script>
+</body>
+</html>
